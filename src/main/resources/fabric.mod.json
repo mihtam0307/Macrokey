@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "macrokey",
+  "version": "${version}",
+  "name": "MacroKey",
+  "description": "Nhấn 1 phím tắt để tự chạy chuỗi nút đã thiết lập (chuột phải, ô 1, ô 2...).",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.macrokey.MacroKeyClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
