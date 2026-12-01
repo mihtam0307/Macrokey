@@ -6,6 +6,7 @@
   "description": "Nhấn 1 phím tắt để tự chạy chuỗi nút đã thiết lập (chuột phải, ô 1, ô 2...).",
   "license": "MIT",
   "environment": "client",
+  "mixins": ["macrokey.mixins.json"],
   "entrypoints": {
     "client": ["com.macrokey.MacroKeyClient"]
   },

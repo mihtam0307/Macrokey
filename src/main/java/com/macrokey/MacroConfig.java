@@ -42,10 +42,14 @@ public final class MacroConfig {
 			if (c.macros == null) c.macros = new ArrayList<>();
 			for (Macro m : c.macros) {
 				if (m.steps == null) m.steps = new ArrayList<>();
+				m.ticks = Math.max(1, m.ticks);
 				m.steps.removeIf(s -> s == null || s.action == null);
 				for (Macro.Step s : m.steps) {
-					s.hold = Math.max(1, s.hold);
-					s.wait = Math.max(0, s.wait);
+					s.tickDelay = Math.max(0, s.tickDelay);
+					s.millis = Math.max(0, s.millis);
+					s.seconds = Math.max(0, s.seconds);
+					s.minutes = Math.max(0, s.minutes);
+					s.hours = Math.max(0, s.hours);
 				}
 			}
 			instance = c;

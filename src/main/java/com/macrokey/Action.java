@@ -18,6 +18,24 @@ public enum Action {
 		this.label = label;
 	}
 
+	/** 0..8 nếu là nút chọn ô hotbar, ngược lại -1. */
+	public int slot() {
+		int i = ordinal() - SLOT1.ordinal();
+		return i >= 0 && i < 9 ? i : -1;
+	}
+
+	/** Thứ tự game xử lý nút này trong 1 tick (số nhỏ xử lý trước). */
+	public int phase() {
+		return switch (this) {
+			case SWAP -> 1;
+			case DROP -> 2;
+			case ATTACK -> 3;
+			case USE -> 4;
+			case PICK -> 5;
+			default -> 6; // nhảy, ngồi, chạy, đi...: game đọc trạng thái sau khi xử lý các nút trên
+		};
+	}
+
 	public Action next() {
 		Action[] all = values();
 		return all[(ordinal() + 1) % all.length];

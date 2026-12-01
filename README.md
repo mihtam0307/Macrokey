@@ -9,13 +9,21 @@ Menu thiết kế kiểu Dynamic Island, tự vẽ hoàn toàn (không dùng tex
 2. **+ Thêm macro** → bấm ô **Phím kích hoạt** rồi nhấn phím/nút chuột muốn gán (nút X để xoá phím).
 3. **+ Thêm bước**. Mỗi bước gồm:
    - **Nút**: bấm vào để chọn (Chuột phải, Chuột trái, Ô 1-9, Nhảy, Ngồi, Ném đồ, Đổi tay, Chờ...)
-   - **Giữ**: số tick giữ nút (20 tick = 1 giây). Bấm giữ nút +/- để tăng giảm nhanh.
-   - **Chờ**: số tick nghỉ thêm sau khi giữ xong, rồi mới sang bước sau. `0` = sang bước sau ngay.
-     Các bước luôn chạy **lần lượt**: bước sau chỉ bắt đầu khi bước trước đã xong (Giữ + Chờ).
+   - **Thời gian**: bấm vào để đặt **tick / mili giây / giây / phút / giờ** chờ trước khi bước này chạy
+     (tính từ lúc bước trước chạy; bước đầu tính từ lúc nhấn phím tắt).
+     Toàn bộ = 0 (mặc định) thì bước chạy theo ô tick của macro.
+     Nếu đặt cả tick lẫn thời gian thì bước chờ đủ cả hai rồi mới chạy.
    - Mũi tên lên/xuống để đổi thứ tự, X để xoá bước.
 4. Trong game, nhấn phím kích hoạt để chạy, nhấn lần nữa để dừng. Mở menu/inventory/chat cũng sẽ dừng macro.
 
-Ví dụ "Chuột phải → 1 → 2": 3 bước `Chuột phải`, `Ô 1`, `Ô 2`, Giữ 1, Chờ 0 → chạy lần lượt, mỗi bước cách nhau 1 tick (0,05 giây).
+## Thời gian và tick
+   - Ví dụ: `Chuột phải` (1 giây) → `Chuột trái` (5 giây): nhấn phím tắt, 1 giây sau bấm chuột phải, 5 giây nữa bấm chuột trái.
+   - Bước thời gian 0 liền nhau chạy theo ô **Chạy hết trong (tick)** của macro (mặc định **1** = tất cả cùng 1 tick, 0,05 giây).
+     `N` = trải đều trong N tick. Bước có thời gian > 0 mở đầu một đoạn mới, đoạn đó cũng tính tick như vậy.
+   - Thời gian chạy theo tick của game nên sai số tối đa 1 tick (50 ms); ms dưới 50 coi như tick kế.
+   - **Ô 1-9**: đổi ô tức thì. **Chuột phải/trái/giữa, Ném đồ, Đổi tay**: thực hiện ngay trong tick, đúng thứ tự.
+   - Nút khác (Nhảy, Ngồi, Đi...): bấm giữ phím 1 tick.
+   - Bước **Chờ** không bấm gì, chỉ dùng để tạo khoảng chờ bằng thời gian của nó.
 
 Cấu hình lưu ở `config/macrokey.json`.
 

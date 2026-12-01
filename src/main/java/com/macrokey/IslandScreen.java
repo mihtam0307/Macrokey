@@ -31,7 +31,7 @@ public class IslandScreen extends Screen {
 	private static final int PICK_ROW = 22;
 	private static final float SPRING_K = 320f, SPRING_C = 26f;
 
-	private enum View { LIST, EDIT, PICK }
+	private enum View { LIST, EDIT, PICK, TIME }
 
 	private View view = View.LIST;
 	private Macro editing;
@@ -82,7 +82,7 @@ public class IslandScreen extends Screen {
 	@Override
 	public void close() {
 		switch (view) {
-			case PICK -> view = View.EDIT;
+			case PICK, TIME -> view = View.EDIT;
 			case EDIT -> backToList();
 			case LIST -> startClose();
 		}
@@ -154,7 +154,7 @@ public class IslandScreen extends Screen {
 	}
 
 	private int editRows() {
-		return Math.max(1, (height - 12 - 118) / ROW);
+		return Math.max(1, (height - 12 - 142) / ROW);
 	}
 
 	private int editPages() {
@@ -178,8 +178,9 @@ public class IslandScreen extends Screen {
 	private int targetH() {
 		return switch (view) {
 			case LIST -> 64 + Math.max(1, listCount()) * ROW;
-			case EDIT -> 118 + Math.max(1, editCount()) * ROW;
+			case EDIT -> 142 + Math.max(1, editCount()) * ROW;
 			case PICK -> 46 + pickRows(pickCols()) * PICK_ROW;
+			case TIME -> 180;
 		};
 	}
 
@@ -235,6 +236,7 @@ public class IslandScreen extends Screen {
 			case LIST -> drawList(ctx, left, innerW, y0);
 			case EDIT -> drawEdit(ctx, left, innerW, y0);
 			case PICK -> drawPick(ctx, left, innerW, y0);
+			case TIME -> drawTime(ctx, left, innerW, y0);
 		}
 		ctx.disableScissor();
 	}
@@ -344,22 +346,26 @@ public class IslandScreen extends Screen {
 			MacroConfig.save();
 		}
 
+		// hàng số tick: cả macro chạy hết trong bao nhiêu tick
+		int ty = y0 + 48;
+		text(ctx, "Chạy hết trong (tick)", left + 2, ty + 6, GRAY);
+		m.ticks = stepper(ctx, 90, left + innerW - 50, ty, m.ticks, 1, false);
+
 		// tiêu đề cột
 		int actionW = innerW - 164;
 		int ax = left;
 		int hx = left + actionW + 4;
 		int wx = hx + 54;
 		int cx0 = wx + 54;
-		int hy = y0 + 50;
+		int hy = y0 + 74;
 		text(ctx, "Nút", ax + 4, hy, GRAY);
-		textC(ctx, "Giữ", hx + 25, hy, GRAY);
-		textC(ctx, "Chờ", wx + 25, hy, GRAY);
+		textC(ctx, "Thời gian", hx + 52, hy, GRAY);
 
 		// các bước
 		int rows = editRows();
 		int from = stepPage * rows;
 		int to = Math.min(steps.size(), from + rows);
-		int ry = y0 + 62;
+		int ry = y0 + 86;
 		if (steps.isEmpty()) {
 			textC(ctx, "Chưa có bước nào", left + innerW / 2, ry + 6, GRAY);
 		}
@@ -375,8 +381,14 @@ public class IslandScreen extends Screen {
 				return;
 			}
 
-			s.hold = stepper(ctx, 100 + i * 4, hx, ry, s.hold, 1, s.action == Action.WAIT);
-			s.wait = stepper(ctx, 102 + i * 4, wx, ry, s.wait, 0, false);
+			String tl = s.timeLabel();
+			boolean tickMode = tl.isEmpty();
+			if (button(ctx, hx, ry, 104, 20, textRenderer.trimToWidth(tickMode ? "Tick" : tl, 96), tickMode ? BTN : BLUE,
+				tickMode ? GRAY : WHITE)) {
+				pickStep = s;
+				view = View.TIME;
+				return;
+			}
 
 			boolean canUp = i > 0;
 			boolean canDown = i < steps.size() - 1;
@@ -396,8 +408,8 @@ public class IslandScreen extends Screen {
 		}
 
 		// chân
-		int yr = y0 + 62 + Math.max(1, editCount()) * ROW;
-		textC(ctx, "20 tick = 1 giây · Mỗi bước: Giữ rồi Chờ", left + innerW / 2, yr + 2, GRAY);
+		int yr = y0 + 86 + Math.max(1, editCount()) * ROW;
+		textC(ctx, "20 tick = 1 giây · Thời gian toàn 0 = tick của macro", left + innerW / 2, yr + 2, GRAY);
 		int fy = yr + 16;
 		if (button(ctx, left + innerW - 52, fy, 52, 20, "Xong", BTN, WHITE)) {
 			backToList();
@@ -444,6 +456,37 @@ public class IslandScreen extends Screen {
 				return;
 			}
 		}
+	}
+
+	// ---------------------------------------------------------------- màn: thời gian của 1 bước
+
+	private void drawTime(DrawContext ctx, int left, int innerW, int y0) {
+		Macro.Step s = pickStep;
+		if (s == null || iconButton(ctx, left, y0, 20, 20, ICON_LEFT, BTN, WHITE)) {
+			MacroConfig.save();
+			view = View.EDIT;
+			return;
+		}
+		text(ctx, "Thời gian · " + s.action.label, left + 28, y0 + 6, WHITE);
+
+		int sx = left + innerW - 50;
+		int y = y0 + 26;
+		text(ctx, "Tick (20 tick = 1 giây)", left + 2, y + 6, GRAY);
+		s.tickDelay = stepperStep(ctx, 118, sx, y, s.tickDelay, 0, 99999, 1);
+		y += ROW;
+		text(ctx, "Mili giây (mỗi lần 10)", left + 2, y + 6, GRAY);
+		s.millis = stepperStep(ctx, 120, sx, y, s.millis, 0, 9990, 10);
+		y += ROW;
+		text(ctx, "Giây", left + 2, y + 6, GRAY);
+		s.seconds = stepperStep(ctx, 122, sx, y, s.seconds, 0, 9999, 1);
+		y += ROW;
+		text(ctx, "Phút", left + 2, y + 6, GRAY);
+		s.minutes = stepperStep(ctx, 124, sx, y, s.minutes, 0, 9999, 1);
+		y += ROW;
+		text(ctx, "Giờ", left + 2, y + 6, GRAY);
+		s.hours = stepperStep(ctx, 126, sx, y, s.hours, 0, 9999, 1);
+		y += ROW;
+		textC(ctx, "Chờ sau bước trước · toàn 0 = tick của macro", left + innerW / 2, y + 2, GRAY);
 	}
 
 	// ---------------------------------------------------------------- thành phần UI
@@ -499,6 +542,14 @@ public class IslandScreen extends Screen {
 		int plus = repeatButton(ctx, id + 1, x + 38, y, 12, 20, ICON_PLUS);
 		textC(ctx, String.valueOf(value), x + 25, y + 6, dim ? GRAY : WHITE);
 		return Math.max(min, Math.min(9999, value + plus - minus));
+	}
+
+	/** Như stepper nhưng có bước nhảy và giá trị tối đa tuỳ chọn. */
+	private int stepperStep(DrawContext ctx, int id, int x, int y, int value, int min, int max, int step) {
+		int minus = repeatButton(ctx, id, x, y, 12, 20, ICON_MINUS);
+		int plus = repeatButton(ctx, id + 1, x + 38, y, 12, 20, ICON_PLUS);
+		textC(ctx, String.valueOf(value), x + 25, y + 6, WHITE);
+		return Math.max(min, Math.min(max, value + (plus - minus) * step));
 	}
 
 	private static int hoverColor(int c) {
