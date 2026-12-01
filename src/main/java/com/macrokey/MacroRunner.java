@@ -61,20 +61,25 @@ public final class MacroRunner {
 			}
 		}
 
-		// chạy các bước
+		// chạy các bước: mỗi tick tối đa 1 bước, bước sau chỉ chạy khi bước trước đã xong (Giữ + Chờ)
 		for (Iterator<Run> it = RUNS.iterator(); it.hasNext();) {
 			Run r = it.next();
 			if (r.delay > 0 && --r.delay > 0) continue;
-			while (r.index < r.macro.steps.size()) {
-				Macro.Step s = r.macro.steps.get(r.index++);
-				press(client, s);
-				if (s.wait > 0) {
-					r.delay = s.wait;
-					break;
-				}
+			if (r.index >= r.macro.steps.size()) {
+				it.remove();
+				continue;
 			}
+			Macro.Step s = r.macro.steps.get(r.index++);
+			press(client, s);
+			r.delay = interval(s);
 			if (r.index >= r.macro.steps.size()) it.remove();
 		}
+	}
+
+	/** Số tick từ lúc bắt đầu bước này đến lúc bắt đầu bước kế tiếp (tối thiểu 1 tick). */
+	private static int interval(Macro.Step s) {
+		if (s.action == Action.WAIT) return Math.max(1, s.wait);
+		return Math.max(1, s.hold) + Math.max(0, s.wait);
 	}
 
 	private static void press(MinecraftClient client, Macro.Step s) {

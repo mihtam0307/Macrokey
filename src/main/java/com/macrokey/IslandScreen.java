@@ -397,7 +397,7 @@ public class IslandScreen extends Screen {
 
 		// chân
 		int yr = y0 + 62 + Math.max(1, editCount()) * ROW;
-		textC(ctx, "20 tick = 1 giây · Chờ 0 = cùng lúc bước sau", left + innerW / 2, yr + 2, GRAY);
+		textC(ctx, "20 tick = 1 giây · Mỗi bước: Giữ rồi Chờ", left + innerW / 2, yr + 2, GRAY);
 		int fy = yr + 16;
 		if (button(ctx, left + innerW - 52, fy, 52, 20, "Xong", BTN, WHITE)) {
 			backToList();
@@ -512,7 +512,39 @@ public class IslandScreen extends Screen {
 		return (Math.max(0, Math.min(255, a)) << 24) | (color & 0xFFFFFF);
 	}
 
-	/** Hình chữ nhật bo góc, có khử răng cưa ở mép bo. */
+	/** Hình dạng góc bo đã tính sẵn (tính 1 lần cho mỗi bán kính, không tính lại mỗi khung hình). */
+	private static final class Corner {
+		final int[] inset;
+		final int[] level; // độ phủ của điểm ảnh khử răng cưa: 0..4 (4 = 100%)
+
+		Corner(int r) {
+			inset = new int[r];
+			level = new int[r];
+			for (int i = 0; i < r; i++) {
+				double dy = r - i - 0.5;
+				double edge = r - Math.sqrt(r * (double) r - dy * dy);
+				inset[i] = (int) Math.ceil(edge);
+				double cov = inset[i] - edge;
+				level[i] = (inset[i] > 0 && cov > 0.02) ? Math.max(0, Math.min(4, (int) Math.round(cov * 4))) : 0;
+			}
+		}
+	}
+
+	private static final Corner[] CORNERS = new Corner[64];
+	/** Chỉ khử răng cưa cho hình có bán kính >= số này; hình nhỏ vẽ không khử để đỡ tốn lệnh vẽ. */
+	private static final int AA_MIN_R = 12;
+
+	private static Corner corner(int r) {
+		if (r >= CORNERS.length) return new Corner(r);
+		Corner c = CORNERS[r];
+		if (c == null) CORNERS[r] = c = new Corner(r);
+		return c;
+	}
+
+	/**
+	 * Hình chữ nhật bo góc. Các dòng có cùng độ lõm được gộp thành 1 lệnh fill
+	 * (ít lệnh vẽ hơn nhiều so với vẽ từng dòng) nên menu nhẹ hơn.
+	 */
 	private static void roundRect(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
 		if (w <= 0 || h <= 0) return;
 		r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
@@ -520,23 +552,30 @@ public class IslandScreen extends Screen {
 			ctx.fill(x, y, x + w, y + h, color);
 			return;
 		}
-		int a = color >>> 24;
+		Corner c = corner(r);
 		ctx.fill(x, y + r, x + w, y + h - r, color);
-		for (int i = 0; i < r; i++) {
-			double dy = r - i - 0.5;
-			double ext = Math.sqrt(r * (double) r - dy * dy);
-			double edge = r - ext;
-			int inset = (int) Math.ceil(edge);
-			float cov = (float) (inset - edge);
-			ctx.fill(x + inset, y + i, x + w - inset, y + i + 1, color);
-			ctx.fill(x + inset, y + h - 1 - i, x + w - inset, y + h - i, color);
-			if (cov > 0.02f && inset > 0) {
-				int pc = withAlpha(color, Math.round(a * cov));
-				ctx.fill(x + inset - 1, y + i, x + inset, y + i + 1, pc);
-				ctx.fill(x + w - inset, y + i, x + w - inset + 1, y + i + 1, pc);
-				ctx.fill(x + inset - 1, y + h - 1 - i, x + inset, y + h - i, pc);
-				ctx.fill(x + w - inset, y + h - 1 - i, x + w - inset + 1, y + h - i, pc);
+		for (int i = 0; i < r;) {
+			int j = i + 1;
+			while (j < r && c.inset[j] == c.inset[i]) j++;
+			int in = c.inset[i];
+			ctx.fill(x + in, y + i, x + w - in, y + j, color);
+			ctx.fill(x + in, y + h - j, x + w - in, y + h - i, color);
+			i = j;
+		}
+		if (r < AA_MIN_R) return;
+		int a = color >>> 24;
+		for (int i = 0; i < r;) {
+			int j = i + 1;
+			while (j < r && c.inset[j] == c.inset[i] && c.level[j] == c.level[i]) j++;
+			int in = c.inset[i];
+			if (c.level[i] > 0) {
+				int pc = withAlpha(color, a * c.level[i] / 4);
+				ctx.fill(x + in - 1, y + i, x + in, y + j, pc);
+				ctx.fill(x + w - in, y + i, x + w - in + 1, y + j, pc);
+				ctx.fill(x + in - 1, y + h - j, x + in, y + h - i, pc);
+				ctx.fill(x + w - in, y + h - j, x + w - in + 1, y + h - i, pc);
 			}
+			i = j;
 		}
 	}
 
